@@ -1,0 +1,154 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sendmail": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedsendmail_4f6b0"
+        },
+        "api": {
+          "name": "shared_sendmail"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedsharepointonline_2aad2"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "AlertEmail (ic_AlertEmail)": {
+          "defaultValue": "user@example.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ic_AlertEmail"
+          }
+        }
+      },
+      "triggers": {
+        "When_an_item_is_created": {
+          "recurrence": {
+            "interval": 5,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "020fb09d-ca4b-48bd-a841-6bac8d559b14"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnNewItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "https://uninactru.sharepoint.com/sites/ImportaControl",
+              "table": "2c581a23-6980-4aa0-a406-c6424f7c1c29"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "Send_an_email_notification_(V3)": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f80db6fe-32cd-4c7c-aa0a-32376b109a7c"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sendmail",
+                  "operationId": "SendEmailV3",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sendmail"
+                },
+                "parameters": {
+                  "request/to": "@{parameters('AlertEmail (ic_AlertEmail)')};",
+                  "request/subject": "New order:@{triggerOutputs()?['body/Title']}",
+                  "request/text": "<p>Customer: @{triggerOutputs()?['body/field_1']}<br>\nSKU: @{triggerOutputs()?['body/field_2']}<br>\nTotal: S/ @{triggerOutputs()?['body/field_5']}</p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "83555bbd-709a-48f7-9f1f-c76305cbdc2f"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Send_an_email_notification_(V3)_2": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "9151d9e3-83a6-4fed-b2cb-ba233167638a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sendmail",
+                  "operationId": "SendEmailV3",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sendmail"
+                },
+                "parameters": {
+                  "request/to": "@{parameters('AlertEmail (ic_AlertEmail)')};",
+                  "request/subject": "ERROR in order @{triggerOutputs()?['body/Title']}",
+                  "request/text": "<p>The flow Notify new order failed. Check the run history.</p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Send_an_email_notification_(V3)_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "dab3ee14-6979-4257-9730-0f800e020000"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "Order notification failed"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "400d4634-3680-4180-ac77-91de9141f21f"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

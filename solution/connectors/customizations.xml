@@ -1,0 +1,30 @@
+<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26114.157" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26114.00157">
+  <Entities></Entities>
+  <Roles></Roles>
+  <Workflows></Workflows>
+  <FieldSecurityProfiles></FieldSecurityProfiles>
+  <Templates />
+  <EntityMaps />
+  <EntityRelationships />
+  <OrganizationSettings />
+  <optionsets />
+  <CustomControls />
+  <EntityDataProviders />
+  <Connectors>
+    <Connector>
+      <connectorid>f54e3efd-f6e9-44bf-a99f-7403d1209ec7</connectorid>
+      <description>Gets the USD to PEN exchange rate</description>
+      <displayname>ExchangeRate</displayname>
+      <iconbrandcolor>#007ee5</iconbrandcolor>
+      <name>ic_5Fexchangerate</name>
+      <connectortype>1</connectortype>
+      <openapidefinition>/Connector/ic_5Fexchangerate_openapidefinition.json</openapidefinition>
+      <connectionparameters>/Connector/ic_5Fexchangerate_connectionparameters.json</connectionparameters>
+      <policytemplateinstances>/Connector/ic_5Fexchangerate_policytemplateinstances.json</policytemplateinstances>
+      <iconblob>/Connector/ic_5Fexchangerate_iconblob.Png</iconblob>
+    </Connector>
+  </Connectors>
+  <Languages>
+    <Language>3082</Language>
+  </Languages>
+</ImportExportXml>

@@ -1,0 +1,149 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedsharepointonline_2aad2"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_sendmail": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedsendmail_4f6b0"
+        },
+        "api": {
+          "name": "shared_sendmail"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "AlertEmail (ic_AlertEmail)": {
+          "defaultValue": "user@example.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ic_AlertEmail"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2026-12-07T15:00:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "896109f5-c550-4787-8ea7-a9515ea2eda2"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "Get_items": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "80a0d289-0a28-48fa-9939-94420a0286b4"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "https://uninactru.sharepoint.com/sites/ImportaControl",
+              "table": "fc04a2d5-8b50-4dea-93e2-c4671dc677c4"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Filter_array": {
+          "runAfter": {
+            "Get_items": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7f3d2c0f-2269-4fef-9ec9-cb93cb269934"
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('Get_items')?['body/value']",
+            "where": "@lessOrEquals(item()?['field_5'], item()?['field_6'])"
+          }
+        },
+        "Create_HTML_table": {
+          "runAfter": {
+            "Filter_array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "64968bce-2814-49cd-989e-a835b79e9995"
+          },
+          "type": "Table",
+          "inputs": {
+            "from": "@body('Filter_array')",
+            "format": "HTML",
+            "columns": [
+              {
+                "header": "Product",
+                "value": "@item()?['Title']"
+              },
+              {
+                "header": "Stock",
+                "value": "@item()?['field_5']"
+              },
+              {
+                "header": "Minimum",
+                "value": "@item()?['field_6']"
+              }
+            ]
+          }
+        },
+        "Send_an_email_notification_(V3)": {
+          "runAfter": {
+            "Create_HTML_table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0c96cb82-ade8-46e4-826f-19f3cd4ef029"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sendmail",
+              "operationId": "SendEmailV3",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sendmail"
+            },
+            "parameters": {
+              "request/to": "@{parameters('AlertEmail (ic_AlertEmail)')};",
+              "request/subject": "Low stock alert",
+              "request/text": "<p>@{body('Create_HTML_table')}</p>"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

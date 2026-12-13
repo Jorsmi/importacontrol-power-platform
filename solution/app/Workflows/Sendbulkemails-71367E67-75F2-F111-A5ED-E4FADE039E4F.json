@@ -1,0 +1,150 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_excelonlinebusiness": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedexcelonlinebusiness_ace26"
+        },
+        "api": {
+          "name": "shared_excelonlinebusiness"
+        }
+      },
+      "shared_sendmail": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ic_sharedsendmail_4f6b0"
+        },
+        "api": {
+          "name": "shared_sendmail"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "AlertEmail (ic_AlertEmail)": {
+          "defaultValue": "user@example.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ic_AlertEmail"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "0f21aa02-3388-4ce6-a4ed-9fbbf229cbb4"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_present_in_a_table": {
+          "runAfter": {},
+          "metadata": {
+            "01XEGXEQES2KVL6F2XDZGZ2GZMAKVZJDXW": "/bulk-email-recipients.xlsx",
+            "operationMetadataId": "52c81e19-6dc4-4409-9965-694b509b39ce",
+            "tableId": "{00000000-000C-0000-FFFF-FFFF00000000}"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_excelonlinebusiness",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+            },
+            "parameters": {
+              "source": "groups/14715e01-6439-4623-abe5-994e1eba2104",
+              "drive": "b!VIRUk1iQ60Korwo8Wesc-NYgyLMR3I1Dh07akRTM7Vf2v0iQxKfZSohkKQWH2RO6",
+              "file": "01XEGXEQES2KVL6F2XDZGZ2GZMAKVZJDXW",
+              "table": "{00000000-000C-0000-FFFF-FFFF00000000}"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "Compose": {
+          "runAfter": {
+            "List_rows_present_in_a_table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1fe6dc10-480b-4183-9ad0-7b91e257a56f"
+          },
+          "type": "Compose",
+          "inputs": "@length(outputs('List_rows_present_in_a_table')?['body/value'])"
+        },
+        "Apply_to_each": {
+          "foreach": "@take(outputs('List_rows_present_in_a_table')?['body/value'], 3)",
+          "actions": {
+            "Send_an_email_notification_(V3)": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "5a7255d3-f0ea-47ed-9cc7-fad8ad184e40"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sendmail",
+                  "operationId": "SendEmailV3",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sendmail"
+                },
+                "parameters": {
+                  "request/to": "@{parameters('AlertEmail (ic_AlertEmail)')};",
+                  "request/subject": "Hello @{items('Apply_to_each')?['Name']}",
+                  "request/text": "<p>Thank you for shopping with ImportaControl.</p>"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6eddcf98-abeb-4d17-a090-11fbce784e35"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 5
+            }
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
